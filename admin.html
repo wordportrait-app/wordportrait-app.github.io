@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>WordPortrait Admin</title>
+<style>
+[hidden]{display:none!important}
+body{margin:0 auto;max-width:720px;padding:14px;background:#07040a;color:#eee;font:15px system-ui,sans-serif}
+input,textarea,select,button{font:inherit;padding:10px;border-radius:8px;border:1px solid #352b40;background:#15101b;color:#fff;margin:4px 0;width:100%;box-sizing:border-box}
+button{background:#c21e63;border:0;cursor:pointer}
+nav{display:flex;gap:6px}nav button{background:#241a2e}nav button.on{background:#c21e63}
+.it{display:flex;gap:12px;border-bottom:1px solid #2a2230;padding:10px 0;word-break:break-word}
+.it img{width:110px;height:140px;object-fit:cover;border-radius:8px}
+.it a{color:#7ee0a0}.it button{width:auto;padding:6px 10px}.it div{flex:1}
+</style></head><body>
+<h2>Admin Panel</h2>
+<form id="login"><input id="em" type="email" placeholder="Email" required><input id="pw" type="password" placeholder="Password" required><button>Login</button></form>
+<p id="msg"></p>
+<div id="panel" hidden>
+<nav><button data-t="creations" class="on">Creations</button><button data-t="visits">Visitors</button><button data-t="messages">Messages</button><button data-t="templates">Templates</button></nav>
+<form id="tform" hidden><h3>Add a template</h3>
+<input id="title" placeholder="Template name" maxlength="60" required>
+<input id="emoji" placeholder="Emoji" maxlength="4">
+<select id="style"><option value="word">Word Portrait</option><option value="particles">Stardust particles</option><option value="hearts">Heart mosaic</option><option value="rain">Code rain</option><option value="halftone">Pop dots</option></select>
+<input id="main" placeholder="Main words, e.g. Best Friend" maxlength="100" required>
+<input id="final" placeholder="Final message" maxlength="100" required>
+<input id="sub" placeholder="Small line" maxlength="150">
+<label>Colour<input id="accent" type="color" value="#ff4d8d"></label>
+<textarea id="words" rows="3" maxlength="3000" placeholder="For Word Portrait: words separated by |"></textarea>
+<button>Publish template</button></form>
+<button id="reload">Refresh</button><div id="list"></div><button id="out">Logout</button>
+</div>
+<script type="module">
+import {firebaseConfig} from './firebase-config.js';
+const base='https://www.gstatic.com/firebasejs/10.12.2/';
+const $=id=>document.getElementById(id);
+const [app,au,fs]=await Promise.all(['app','auth','firestore'].map(n=>import(`${base}firebase-${n}.js`)));
+const a=app.initializeApp(firebaseConfig),auth=au.getAuth(a),db=fs.getFirestore(a);
+const el=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e};
+let tab='creations',turn=0;
+async function load(){
+ const n=++turn,col=tab;$('tform').hidden=col!=='templates';$('list').replaceChildren();$('msg').textContent='Loading…';
+ try{
+  const snap=await fs.getDocs(fs.query(fs.collection(db,col),fs.orderBy('at','desc'),fs.limit(col==='creations'?50:200)));
+  if(n!==turn)return;
+  snap.forEach(s=>{
+   const d=s.data(),row=el('div'),info=el('div');row.className='it';
+   if(col==='creations'&&String(d.photo).startsWith('data:image/jpeg;base64,')){const im=el('img');im.src=d.photo;row.append(im);const l=el('a','Download photo');l.href=d.photo;l.download=s.id+'.jpg';info.append(l,el('br'))}
+   info.prepend(el('b',d.name||d.title),el('div',d.at?d.at.toDate().toLocaleString():''));
+   if(col==='creations')info.append(el('div','Template: '+d.template),el('div','Text: '+d.main+' / '+d.final+' / '+d.sub));
+   if(col==='messages')info.append(el('div','Contact: '+(d.contact||'-')),el('div',d.message));
+   if(col==='templates')info.append(el('div',d.style+': '+d.main+' / '+d.final));
+   const b=el('button','Delete');b.onclick=async()=>{if(!confirm('Delete this?'))return;await fs.deleteDoc(fs.doc(db,col,s.id));row.remove()};
+   info.append(b);row.append(info);$('list').append(row);
+  });
+  $('msg').textContent=snap.size?'':'Nothing here yet.';
+ }catch(e){$('msg').textContent='Could not load: '+e.code}
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));load()});
+$('tform').onsubmit=async e=>{e.preventDefault();
+ const d={};for(const k of['title','emoji','style','main','final','sub','accent','words'])d[k]=$(k).value.trim();
+ try{await fs.addDoc(fs.collection(db,'templates'),{...d,at:fs.serverTimestamp()});$('tform').reset();load()}catch(x){$('msg').textContent='Could not publish: '+x.code}};
+$('login').onsubmit=async e=>{e.preventDefault();try{await au.signInWithEmailAndPassword(auth,$('em').value,$('pw').value)}catch(x){$('msg').textContent='Login failed: '+x.code}};
+$('out').onclick=()=>au.signOut(auth);$('reload').onclick=load;
+au.onAuthStateChanged(auth,u=>{$('login').hidden=!!u;$('panel').hidden=!u;if(u)load();else{$('list').replaceChildren();$('msg').textContent=''}});
+</script></body></html>
