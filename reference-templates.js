@@ -1,39 +1,43 @@
+/* Original 3D ASCII renderer: parametric surfaces, z-buffer and lighting. Load after engine.js. */
 (()=>{
 const clip=v=>Math.max(0,Math.min(1,v)),sm=v=>(v=clip(v))*v*(3-2*v),r=n=>{const x=Math.sin(n*91.7)*43758.5453;return x-Math.floor(x)};
-const bg=(g,c)=>{g.fillStyle=c;g.fillRect(0,0,720,1280)};
-const cover=(g,i,x,y,w,h,z=1)=>{const k=Math.max(w/i.width,h/i.height)*z;g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.drawImage(i,x+(w-i.width*k)/2,y+(h-i.height*k)/2,i.width*k,i.height*k);g.restore()};
-const LINES=['const love = new Story();','await love.load(memories);','for (const word of words) {','  canvas.draw(word, glow);','}','camera.zoomIn(1.2);','render(forYou);'];
-const code=(g,t,y,h=1280-y,x=0,w=720)=>{g.fillStyle='#0d1017';g.fillRect(x,y,w,h);const n=Math.floor(t*2),m=Math.floor((h-30)/32);for(let j=0;j<m;j++){const k=n-m+1+j;if(k>=0)label(g,LINES[k%LINES.length],x+24,y+28+j*32,20,k%2?'#c792ea':'#82aaff','monospace','400',w-48,'left')}};
-const wall=(words,cols)=>{const c=mk(1440,1600),x=c.getContext('2d');x.textBaseline='top';let n=0;for(let y=0;y<1600;){const s=22+r(n)*48;x.font=`700 ${s}px sans-serif`;for(let px=-r(n+1)*90;px<1440;){const w=words[n%words.length];x.fillStyle=cols[n%cols.length];x.fillText(w,px,y);px+=x.measureText(w).width+14;n++}y+=s*1.1}return c};
-const flower=(g,x,y,s,c,a)=>{g.fillStyle=c;for(let i=0;i<6;i++){const q=a+i*1.047;g.beginPath();g.ellipse(x+Math.cos(q)*s,y+Math.sin(q)*s,s,s*.6,q,0,7);g.fill()}g.fillStyle='#ffe08a';g.beginPath();g.arc(x,y,s*.55,0,7);g.fill()};
-const reg=(id,title,emoji,duration,photo,main,setup)=>registerTemplate({id,title,emoji,duration,photo,main,setup});
-const LOVE=['I love you','Te amo','Je t’aime','আমি তোমাকে ভালোবাসি','Ti amo','我爱你','사랑해','愛してる'];
-const SORRY=['I’m sorry','Lo siento','Pardon','আমি দুঃখিত','माफ़ करना','对不起','미안해','Scusa','Прости'];
-
-reg('ref-tilted-editor','Late Night Editor','💻',24,true,'And somehow',({g,img,tp})=>t=>{
- bg(g,'#05060a');g.save();g.translate(360,700);g.rotate(-.3+.05*Math.sin(t*.3));g.transform(1,0,-.18,.9,0,0);const z=.9+.2*sm(t/20);g.scale(z,z);
- code(g,t*2,-460,920,-300,600);g.globalAlpha=sm((t-6)/4);cover(g,img,-200,-320,400,520);g.restore();g.globalAlpha=1;
- label(g,t<6?'My brain at 2am':tp.main,360,90,48,'#fff');label(g,t<6?'let’s do something unnecessary.':'it turned interesting…',360,142,24,'#b6e34a')});
-
-reg('ref-apology-wall','Apology Wall','🥺',25,true,'I’m sorry',({g,img,tp})=>{
- const W=wall(SORRY,['#fff','#ff6f9f','#c9c9c9']);
- return t=>{bg(g,'#050305');const p=sm((t-7)/3);g.drawImage(W,-((t*60)%500),-((t*25)%400));
-  g.globalAlpha=p;g.filter='grayscale(1)';cover(g,img,60,120,600,700,1+t*.006);g.filter='none';g.globalAlpha=.2*p;g.drawImage(W,-200,-t*15);g.globalAlpha=1;
-  label(g,tp.main,360,810,64,'#ff6f9f');code(g,t,860)}});
-
-reg('ref-cherry-tree','Glowing Cherry Tree','🌳',18,false,'bloom with me',({g,tp})=>{
- const B=[],T=[];const grow=(x,y,a,l,d)=>{const X=x+Math.cos(a)*l,Y=y+Math.sin(a)*l;B.push([x,y,X,Y,d]);if(d>5){T.push([X,Y]);return}for(const s of[-1,1])grow(X,Y,a+s*(.3+r(B.length)*.35),l*.78,d+1)};
- grow(360,720,-1.571,150,0);
- return t=>{bg(g,'#030205');g.strokeStyle='#8a6a55';g.lineCap='round';
-  for(const[x,y,X,Y,d]of B){const p=sm((t-d*.9)/1.2);if(!p)continue;g.lineWidth=16-d*2.4;g.beginPath();g.moveTo(x,y);g.lineTo(x+(X-x)*p,y+(Y-y)*p);g.stroke()}
-  const q=sm((t-6)/6);for(let i=0;i<1800;i++){const c=T[i%T.length];if(r(i)>q)continue;g.fillStyle=['#ff8fc0','#ffc4dd','#e8609a'][i%3];g.fillRect(c[0]+(r(i+1)-.5)*70+Math.sin(t+i)*2,c[1]+(r(i+2)-.5)*60,4,4)}
-  for(let i=0;i<60;i++){g.fillStyle='#ffc4dd';if(t>12)g.fillRect((r(i+4)*720+Math.sin(t+i)*20),(r(i+6)*700+t*40)%760,4,4)}
-  label(g,tp.main,360,800,40,'#ffd6e8','serif');code(g,t,860)}});
-
-reg('ref-word-heart','Heart of Words','🫀',20,false,'The language of love',({g,tp})=>{
- const P=Array.from({length:420},(_,i)=>{const a=r(i)*6.283,k=i<260?1:Math.sqrt(r(i+1)),x=16*Math.sin(a)**3,y=-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a));return[x*17*k,y*17*k,(r(i+2)-.5)*130*(1-k*k*.6),LOVE[i%LOVE.length],r(i+3)]});
- return t=>{bg(g,'#040204');const turn=Math.sin(t*.6)*1.1,beat=1+.04*Math.max(0,Math.sin(t*5))**4;
-  for(const[x,y,z,w,d]of P){const m=sm((t-d*3)/4),X=x*Math.cos(turn)+z*Math.sin(turn),Z=z*Math.cos(turn)-x*Math.sin(turn);g.globalAlpha=(.45+.55*clip(.5+Z/300))*m;label(g,w,360+X*beat+(1-m)*(d*900-450),420+y*beat,15+Z/40,d<.3?'#ff6f9f':'#f4e9ee','sans-serif','600',200)}
-  g.globalAlpha=1;label(g,tp.main,360,780,34,'#fff','serif');code(g,t,860)}});
-
+const CH='.,:-=+*oxX#%&8@',C=80,Rw=80,N=CH.length;
+function atlas(hue){const c=mk(9*N,11),x=c.getContext('2d');x.font='bold 13px monospace';x.textAlign='center';x.textBaseline='middle';[...CH].forEach((s,i)=>{x.fillStyle=`hsl(${hue},85%,${22+i*4.4}%)`;x.fillText(s,i*9+4.5,6)});return c}
+function raster(g,list,yaw,pitch,scale){
+ const zb=new Float32Array(C*Rw).fill(-1e9),lv=new Int8Array(C*Rw),at=new Array(C*Rw),cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+ const rot=(x,y,z)=>{const X=x*cy+z*sy,Z=z*cy-x*sy;return[X,y*cp-Z*sp,y*sp+Z*cp]};
+ for(const [P,a] of list)for(let i=0;i<P.length;i+=6){
+  const [x,y,z]=rot(P[i],P[i+1],P[i+2]),n=rot(P[i+3],P[i+4],P[i+5]),k=scale*4/(4-z),u=Math.round(C/2+x*k),v=Math.round(Rw/2-y*k*.82);
+  if(u<0||v<0||u>=C||v>=Rw)continue;const j=v*C+u;if(z<=zb[j])continue;zb[j]=z;
+  const s=Math.sign(n[2])||1,d=Math.max(0,s*(-.45*n[0]+.55*n[1]+.7*n[2]));lv[j]=Math.min(N-1,(.12+.7*d+.45*d**12)*N)|0;at[j]=a}
+ for(let j=0;j<C*Rw;j++)if(at[j])g.drawImage(at[j],lv[j]*9,0,9,11,(j%C)*9,(j/C|0)*11,9,11);
+}
+function surface(f,nu,nv){const P=[],e=.002;for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){const u=i/nu,v=j/nv,p=f(u,v),a=f(u+e,v),b=f(u,v+e),A=a.map((q,k)=>q-p[k]),B=b.map((q,k)=>q-p[k]),n=[A[1]*B[2]-A[2]*B[1],A[2]*B[0]-A[0]*B[2],A[0]*B[1]-A[1]*B[0]],l=Math.hypot(...n)||1;P.push(...p,n[0]/l,n[1]/l,n[2]/l)}return P}
+function rose(open){
+ const out=[];for(let k=0;k<26;k++){const q=k/25,a=k*2.39996,tilt=.08+open*1.25*q**1.3,len=.55+.6*q,w=.55+.5*q;
+  out.push(surface((u,v)=>{const s=(u-.5)*2,width=w*Math.sin(Math.PI*(.12+.66*v)),th=a+s*width/(.55+q),curl=open*q*.35*v**4,rad=.06+.16*q+len*v*Math.sin(tilt)+curl-.09*s*s*v;
+   return[rad*Math.cos(th),len*v*Math.cos(tilt)-curl*.7-.12*s*s*v-.25,rad*Math.sin(th)]},44,30))}
+ return out}
+function heart(){
+ const F=(x,y,z)=>(x*x+2.25*z*z+y*y-1)**3-x*x*y**3-.1125*z*z*y**3,P=[],e=.001;
+ for(let i=0;i<14000;i++){const h=1-2*(i+.5)/14000,a=i*2.39996,q=Math.sqrt(1-h*h),d=[q*Math.cos(a),h,q*Math.sin(a)];let lo=0,hi=2;
+  for(let k=0;k<22;k++){const m=(lo+hi)/2;F(d[0]*m,d[1]*m,d[2]*m)>0?hi=m:lo=m}
+  const [x,y,z]=d.map(v=>v*lo),f=F(x,y,z),n=[F(x+e,y,z)-f,F(x,y+e,z)-f,F(x,y,z+e)-f],l=Math.hypot(...n)||1;P.push(x,y,z,n[0]/l,n[1]/l,n[2]/l)}
+ return P}
+const bg=g=>{g.fillStyle='#040206';g.fillRect(0,0,720,1280)};
+const dust=(g,t)=>{for(let i=0;i<90;i++){g.fillStyle='#ffb3cf';g.globalAlpha=.2+.5*r(i);g.fillRect((r(i+1)*720+Math.sin(t+i)*25)%720,(r(i+2)*1280+t*(12+30*r(i+3)))%1280,3,3)}g.globalAlpha=1};
+registerTemplate({id:'ascii-rose-3d',title:'ASCII Rose Bloom',emoji:'🌹',duration:20,photo:false,main:'for you',
+setup:({g,tp})=>{const red=atlas(345),green=atlas(130);
+ const stem=surface((u,v)=>{const a=u*6.283;return[.05*Math.cos(a)+.12*Math.sin(v*3),-.25-v*1.9,.05*Math.sin(a)]},24,200);
+ const leaf=s=>surface((u,v)=>{const w=(u-.5)*.5*Math.sin(Math.PI*v);return[s*v*.75,-1.25+v*.3-v*v*.25+Math.abs(w)*.3,w]},60,80);
+ let key=-1,petals;
+ return t=>{bg(g);const open=Math.round(sm((t-2)/9)*60)/60;if(open!==key){key=open;petals=rose(open)}
+  g.save();g.translate(0,150);raster(g,[...petals.map(p=>[p,red]),[stem,green],[leaf(1),green],[leaf(-1),green]],t*.35,.62-.1*sm(t/12),23+3*sm((t-10)/10));g.restore();
+  dust(g,t);g.globalAlpha=sm((t-12)/2);label(g,tp.main,360,1150,64,'#ffd1dc','serif');g.globalAlpha=1}}});
+registerTemplate({id:'ascii-heart-3d',title:'ASCII Beating Heart',emoji:'❤️',duration:20,photo:false,main:'I love you',
+setup:({g,tp})=>{const red=atlas(350),P=heart(),W=['I love you','Te amo','Je t’aime','আমি তোমাকে ভালোবাসি','Ti amo','我爱你','사랑해','愛してる','Ich liebe dich','Seni seviyorum'];
+ return t=>{bg(g);const ph=t%1.1,beat=1+.09*Math.exp(-(((ph-.12)/.07)**2))+.06*Math.exp(-(((ph-.38)/.08)**2));
+  const ring=front=>W.forEach((w,i)=>{const a=t*.5+i*6.283/W.length,z=Math.sin(a);if((z>0)!==front)return;g.globalAlpha=.4+.6*(z+1)/2;label(g,w,360+Math.cos(a)*285,620+z*120+(i%2)*30,22+9*z,'#ffc4d6','sans-serif','600',230);g.globalAlpha=1});
+  ring(false);g.save();g.translate(0,180);raster(g,[[P,red]],Math.sin(t*.55)*.95,.12,25*beat*(.6+.4*sm(t/2)));g.restore();ring(true);
+  dust(g,t);label(g,tp.main,360,1150,62,'#fff','serif')}}});
 })();
