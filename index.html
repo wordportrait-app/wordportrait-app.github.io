@@ -249,7 +249,9 @@ async function readPhoto(file){
  }finally{URL.revokeObjectURL(u)}
 }
 $('photo').onchange=async e=>{const f=e.target.files[0];if(!f)return;message('Opening photo…');
- try{original=await readPhoto(f);source=original;turns=0;stopPreview();$('editor').hidden=false;setupCrop();message('')}
+ try{original=await readPhoto(f);source=original;turns=0;stopPreview();$('editor').hidden=false;setupCrop();message('');
+  /* play right away with the new photo */
+  startPreview().then(()=>$('pv').scrollIntoView({behavior:'smooth',block:'center'}))}
  catch(x){message(x.message)}
  e.target.value='';
 };
