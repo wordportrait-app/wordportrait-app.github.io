@@ -45,6 +45,8 @@ footer{text-align:center;color:#a99db6;font-size:13px}footer button{background:n
 </section>
 <section id="s-photo" hidden><div class="card">
 <h2 id="tname" tabindex="-1"></h2>
+<canvas id="pv" width="540" height="960" hidden role="img" aria-label="Animation preview"></canvas>
+<div class="row"><button class="g" type="button" id="preview">▶ Watch preview</button></div>
 <div id="photo-l"><label>Upload your photo (JPG, PNG or WebP, up to 15 MB)<input id="photo" type="file" accept="image/jpeg,image/png,image/webp"></label></div>
 <div id="editor" hidden>
 <div id="cropper">
@@ -59,8 +61,7 @@ footer{text-align:center;color:#a99db6;font-size:13px}footer button{background:n
 <label>Final message<input id="f-final" maxlength="100"></label>
 <label>Small line<input id="f-sub" maxlength="150"></label>
 <label class="ck"><input id="music" type="checkbox" checked><span>Add soft background music</span></label>
-<div class="row"><button class="g" type="button" id="preview">▶ Preview</button><button type="button" id="create">Create my video</button></div>
-<canvas id="pv" width="540" height="960" hidden role="img" aria-label="Animation preview"></canvas>
+<div class="row"><button type="button" id="create">Create my video</button></div>
 </div>
 <div class="row"><button class="g back" type="button">← Templates</button></div>
 </div></section>
@@ -161,13 +162,15 @@ ready.then(async()=>{
 }).catch(e=>console.warn(e.message));
 
 /* consent is asked when a template is chosen, so the gallery is open to everyone */
-function pick(tp){if(!visitor){pending=tp;$('d-consent').showModal();return}choose(tp)}
+function needConsent(then){if(visitor)return false;pending=then;$('d-consent').showModal();return true}
+function pick(tp){choose(tp);startPreview()}
+$('photo').onclick=e=>{if(needConsent(()=>$('photo').click()))e.preventDefault()};
 function choose(tp){
  tpl=tp;$('tname').textContent=tp.title;for(const k of['main','final','sub'])$('f-'+k).value=tp[k]||'';
  const need=tp.photo!==false;$('photo-l').hidden=$('cropper').hidden=!need;$('editor').hidden=need&&!source;show('s-photo');if(need&&source)paint();
 }
 $('cform').onsubmit=e=>{e.preventDefault();const n=$('uname').value.trim().slice(0,40);if(!n||!$('agree').checked){$('uname').focus();return}
- visitor=n;$('m-name').value=n;$('d-consent').close();add('visits',{name:n}).catch(x=>console.warn(x.message));if(pending)choose(pending)};
+ visitor=n;$('m-name').value=n;$('d-consent').close();add('visits',{name:n}).catch(x=>console.warn(x.message));const next=pending;pending=null;if(next)next()};
 all('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 all('.terms').forEach(b=>b.onclick=()=>$('d-terms').showModal());
 all('.back').forEach(b=>b.onclick=()=>show('s-tpl'));
@@ -290,22 +293,24 @@ async function loadFonts(text){
 }
 function stopPreview(){
  if(!preview)return;cancelAnimationFrame(preview.frame);preview.draw.dispose();if(preview.pic)preview.pic.width=preview.pic.height=0;preview=null;
- $('pv').hidden=true;$('preview').textContent='▶ Preview';
+ $('pv').hidden=true;$('preview').textContent='▶ Watch preview';
 }
-$('preview').onclick=async()=>{
- if(preview){stopPreview();return}
- const need=tpl.photo!==false;if(need&&!source)return;
+async function startPreview(){
+ stopPreview();
+ const need=tpl.photo!==false,want=tpl;
  $('preview').disabled=true;
  try{
   const tp=settings();await loadFonts(tp.main+tp.final+tp.sub);
-  const pic=need?cropped():null,draw=makeScene(tp,pic,visitor,$('pv')),len=clamp(+tp.duration||20,8,30);
-  preview={draw,pic,frame:0};$('pv').hidden=false;$('preview').textContent='■ Stop preview';
+  if(want!==tpl||$('s-photo').hidden)return;
+  /* before a photo is chosen, a drawn sample face shows the style */
+  const pic=need?(source?cropped():sampleFace()):null,draw=makeScene(tp,pic,visitor||'you',$('pv')),len=clamp(+tp.duration||20,8,30);
+  stopPreview();preview={draw,pic,frame:0};$('pv').hidden=false;$('preview').textContent='■ Stop preview';
   if(reduceMotion){draw(len*.86);message('Reduced motion is on, so the preview shows one still picture.')}
   else{let t=0,last=performance.now();const loop=now=>{if(!preview)return;if(!document.hidden)t=(t+Math.min(.1,(now-last)/1000))%len;last=now;draw(t);preview.frame=requestAnimationFrame(loop)};preview.frame=requestAnimationFrame(loop)}
-  $('pv').scrollIntoView({block:'nearest'});
  }catch(e){console.error(e);stopPreview();message('Preview is not available for this template.')}
- $('preview').disabled=false;
-};
+ finally{$('preview').disabled=false}
+}
+$('preview').onclick=()=>preview?stopPreview():startPreview();
 for(const id of['f-main','f-final','f-sub'])$(id).onchange=stopPreview;
 cc.addEventListener('pointerdown',stopPreview);
 
@@ -398,6 +403,7 @@ async function recordLive(cv,draw,len,music,actx,onProgress){
 }
 
 async function create(){
+ if(needConsent(create))return;
  const need=tpl.photo!==false;
  if(busy||(need&&!source))return;busy=true;cancelled=false;
  /* the audio context must be opened directly from the click, or iOS keeps it silent */
