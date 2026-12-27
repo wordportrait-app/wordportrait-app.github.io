@@ -345,8 +345,8 @@ async function startPreview(){
   /* before a photo is chosen, a drawn sample face shows the style */
   const pic=need?(source?cropped():sampleFace()):null,draw=makeScene(tp,pic,visitor||'you',$('pv')),len=clamp(+tp.duration||20,8,60);
   stopPreview();preview={draw,pic,frame:0};$('pv').hidden=false;$('preview').textContent='■ Stop preview';
-  if(reduceMotion){draw(len*.86);message('Reduced motion is on, so the preview shows one still picture.')}
-  else{let t=0,last=performance.now();const loop=now=>{if(!preview)return;if(!document.hidden)t=(t+Math.min(.1,(now-last)/1000))%len;last=now;draw(t);preview.frame=requestAnimationFrame(loop)};preview.frame=requestAnimationFrame(loop)}
+  /* the visitor asked for a preview, so it always plays, even when the device has animations off */
+  {let t=0,last=performance.now();const loop=now=>{if(!preview)return;if(!document.hidden)t=(t+Math.min(.1,(now-last)/1000))%len;last=now;draw(t);preview.frame=requestAnimationFrame(loop)};preview.frame=requestAnimationFrame(loop)}
  }catch(e){console.error(e);stopPreview();message('Preview is not available for this template.')}
  finally{$('preview').disabled=false}
 }

@@ -72,11 +72,42 @@ function wordLayer(list,w,h,size,seed){const c=mk(w,h),x=c.getContext('2d'),r=rn
  for(let y=size*.6;y<h;y+=size*.92){let px=-r()*60;while(px<w){const s=list[r()*list.length|0];x.font=`700 ${size*(.82+r()*.3)}px ${SERIF.replace("'Cormorant Garamond',","'Noto Serif',")}`;x.fillText(s,px,y);px+=x.measureText(s).width+size*.3}}return c}
 function inked(photo,text,filter,under){const c=mk(photo.width,photo.height),x=c.getContext('2d');x.filter=filter;x.drawImage(photo,0,0);x.filter='none';x.globalCompositeOperation='destination-in';x.drawImage(text,0,0);x.globalCompositeOperation='destination-over';x.globalAlpha=under;x.filter=filter;x.drawImage(photo,0,0);x.filter='none';x.globalAlpha=1;x.fillStyle='#050208';x.fillRect(0,0,c.width,c.height);return c}
 add('sorry','Sorry In Every Language','🥺',24.2,true,"I'm sorry",'please forgive me',"POV: I couldn't say it out loud, so I wrote it 9,000 times",'#ff5d92','Soft vocal with orchestral swell (your own audio)',({g,img,tp,name})=>{
- const list=words('sorry'),photo=cover(img,1080,1170),text=wordLayer([tp.main,...list],1080,1170,13,5),bw=inked(photo,text,'grayscale(1) contrast(1.3)',.28),warm=inked(photo,text,'sepia(.5) saturate(1.8) contrast(1.2)',.5);
+ const list=words('sorry'),photo=cover(img,1080,1170),text=wordLayer([tp.main,...list],1080,1170,11,4),bw=inked(photo,text,'grayscale(1) contrast(1.3)',.28),warm=inked(photo,text,'sepia(.5) saturate(1.8) contrast(1.2)',.5);
  const grid=mk(720,780),gx=grid.getContext('2d'),r=rng(9),rows=[];
  for(let i=0;i<150;i++){const big=i<7,y=big?110+i*92:r()*780,x=big?360+(r()-.5)*90:r()*720;const s=i===2?tp.main:list[i%list.length];rows.push([s,x,y,big?(i===2?72:54):13+r()*26,i%3?'#ff6f9f':'#fff'])}
  const drawGrid=(z,a)=>fade(g,a,()=>{g.save();g.beginPath();g.rect(0,0,W,780);g.clip();g.translate(360,360);g.scale(z,z);g.translate(-360,-360);for(const [s,x,y,size,c] of rows)label(g,s,x,y,size,c,SERIF.replace("'Cormorant Garamond',","'Noto Serif',"),'700',560);g.restore()});
- const keys=[[0,.5,.5,1],[6.5,.5,.5,1],[7.2,.5,.66,3],[9,.4,.42,4],[11,.5,.64,3.6],[12.5,.52,.66,4.2],[14,.6,.43,4],[15.5,.3,.56,3.6],[16.5,.5,.8,3.4],[17.6,.5,.5,1],[24.2,.5,.5,1]];
+ /* camera: hold on each spot, then glide: ear, eye, eye, lips, cheek, wrist */
+ const keys=[[0,.5,.5,1],[6.2,.5,.5,1.1],[7.2,.3,.54,3.3],[8.8,.31,.52,3.7],[9.6,.41,.39,3.7],[10.6,.42,.39,3.8],[11.2,.6,.4,3.4],[12,.52,.63,3.7],[13,.53,.63,3.9],[13.7,.66,.52,3.5],[14.7,.66,.51,3.7],[15.5,.27,.82,3.3],[16.7,.27,.8,3.5],[17.6,.5,.5,1],[24.2,.5,.5,1]];
+ const spots=[[6.2,'HINDI','माफ़ कर दो'],[9.2,'JAPANESE','ごめんね'],[10.9,'FRENCH','Je suis désolé'],[11.6,'SPANISH','Lo siento'],[13.4,'BENGALI','আমি দুঃখিত'],[15.1,'ENGLISH','Sorry yaar']];
+ const lens=mk(1080,1170),lx=lens.getContext('2d');
+ function cursor(t,u,v,z){
+  const on=prog(t,6.2,6.6)*(1-prog(t,16.8,17.3));if(on<=0)return;
+  let n=0;while(n<spots.length-1&&t>=spots[n+1][0])n++;
+  const [start,lang,phrase]=spots[n],come=prog(t,6.3,7.2),move=Math.sin(Math.PI*clamp((t-start)/.7));
+  const x=lerp(535,430,come)+Math.sin(t*2.1)*14+move*46,y=lerp(663,455,come)+Math.cos(t*1.7)*12-move*30;
+  /* real colour around the pointer, soft edge */
+  lx.setTransform(1.5,0,0,1.5,0,0);lx.globalCompositeOperation='source-over';lx.clearRect(0,0,720,780);view(lx,warm,u,v,z,0,0,720,780);
+  const m=lx.createRadialGradient(x,y,30,x,y,210);m.addColorStop(0,'#000');m.addColorStop(.55,'#000c');m.addColorStop(1,'#0000');
+  lx.globalCompositeOperation='destination-in';lx.fillStyle=m;lx.fillRect(0,0,720,780);
+  fade(g,on,()=>{g.drawImage(lens,0,0,720,780);g.globalCompositeOperation='lighter';g.globalAlpha*=.9;g.drawImage(lens,0,0,720,780)});
+  g.save();g.globalCompositeOperation='lighter';fade(g,on,()=>{glow(g,x,y,150,'#ff3d6e99');glow(g,x,y,55,'#ffd9d055')});g.restore();
+  /* words rise and grow near the pointer */
+  for(let i=0;i<26;i++){const an=R(i+n*40)*TAU,d=18+R(i+n*40+1)*140,near=1-d/150,pop=prog(t,start+R(i)*.5,start+.6+R(i)*.5);
+   fade(g,on*pop*(.35+near*.65),()=>label(g,list[(i*3+n*7)%list.length],x+Math.cos(an)*d*1.35+Math.sin(t+i)*6,y+Math.sin(an)*d*.75-(1-pop)*14,(14+near*26)*(.7+.3*pop),i%3?'#fff0ee':'#ff9dbb',SERIF,'700',190))}
+  /* language tag */
+  const text=lang+' · '+phrase;g.font='600 15px '+SANS;const w=g.measureText(text).width+24;
+  fade(g,on*prog(t,start+.25,start+.55),()=>{rect(g,x+24,y+20,w,30,'#140a0ee0',7);label(g,text,x+24+w/2,y+35,15,'#fff',SANS,'600',w)});
+  /* pointer */
+  fade(g,on,()=>{g.translate(x,y);g.scale(1.25,1.25);g.beginPath();g.moveTo(0,0);for(const p of[[0,21],[5,16.5],[9,25],[12.5,23.5],[8.5,15],[15,15]])g.lineTo(p[0],p[1]);g.closePath();g.fillStyle='#fff';g.strokeStyle='#111';g.lineWidth=1.6;g.fill();g.stroke()});
+ }
+ function hud(t,z){
+  const say=(s,x,y,al='left',c='#ded8e4')=>{g.fillStyle=c;g.font='13px '+MONO;g.textAlign=al;g.textBaseline='middle';g.fillText(s,x,y)};
+  g.save();say('SORRY_LETTER.txt',26,36);say(name,26,54);say('sorrys 9,409 · langs 99',26,72);
+  say(String(t|0).padStart(2,'0')+':'+String((t%1*30)|0).padStart(2,'0'),694,36,'right');
+  if(t>6&&t<17.3){say('● CURSOR ▸ colour · shine',694,54,'right');say('zoom '+z.toFixed(1)+'×',694,72,'right')}
+  ['WORD','PORTRAIT','EAR','EYES','LIPS','CHEEK','WRIST','SORRY'].forEach((s,i)=>say(s,28+i*91,736,'left',t>=[0,3.5,6.2,9.2,11.6,13.4,15.1,17.6][i]?'#fff':'#77707f'));
+  g.restore();
+ }
  const code=`// 1 said "sorry" 9,000 times…\nconst words = sorryIn(99) // languages\ncamera.zoomOut({from: "${tp.main}"})\nwords.become(myPhoto).blackAndWhite()\ncursor.visit([eyes, lips, cheek, wrist])\nspot.colour(1).bloom().float()\nsay("${tp.final}").bold()\ncamera.zoomIn("${tp.main}") // loop`;
  return t=>{
   black(g,'#05030a');
@@ -84,7 +115,8 @@ add('sorry','Sorry In Every Language','🥺',24.2,true,"I'm sorry",'please forgi
   if(t<5)drawGrid(lerp(2.3,.98,prog(t,1.2,3.6)),1-prog(t,3.6,4.8));
   if(t>20.3)drawGrid(lerp(1,2.3,prog(t,21.3,23.6)),prog(t,20.6,21.8));
   if(pa>0){const [u,v,z]=path(keys,t);fade(g,pa,()=>{view(g,bw,u,v,z,0,0,W,780);
-    if(z>1.4){const a=clamp((z-1.4)/1.2);g.save();g.beginPath();g.arc(360,390,200+20*Math.sin(t*3),0,TAU);g.clip();fade(g,a*.9,()=>view(g,warm,u,v,z,0,0,W,780));g.restore();glow(g,360,390,240,'#ff4d8044');dot(g,360+Math.sin(t*2)*18,390+Math.cos(t*2.4)*12,7,'#fff')}})}
+    g.save();g.globalCompositeOperation='lighter';g.globalAlpha*=.85;view(g,bw,u,v,z,0,0,W,780);g.restore();cursor(t,u,v,z)})}
+  hud(t,path(keys,t)[2]);
   fade(g,P(t,1.4,2)*(1-P(t,4.3,4.8)),()=>label(g,'every word, a different language…',360,100,26,'#fff',SERIF,'italic 700'));
   fade(g,P(t,4.9,5.3)*(1-P(t,6.6,7)),()=>label(g,'…and every word says sorry.',360,100,26,'#fff',SERIF,'italic 700'));
   fade(g,prog(t,17.8,18.4)*(1-P(t,20.2,20.7)),()=>{g.shadowColor=tp.accent;g.shadowBlur=26;label(g,tp.final,360,700,66,tp.accent,SERIF,'italic 700')});
