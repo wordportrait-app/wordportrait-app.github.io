@@ -9,24 +9,29 @@ button{background:#c21e63;border:0;cursor:pointer}
 nav{display:flex;gap:6px}nav button{background:#241a2e}nav button.on{background:#c21e63}
 .it{display:flex;gap:12px;border-bottom:1px solid #2a2230;padding:10px 0;word-break:break-word}
 .it img{width:110px;height:140px;object-fit:cover;border-radius:8px}
+#tform input[type=color]{width:70px;height:42px;padding:2px}
 .it a{color:#7ee0a0}.it button{width:auto;padding:6px 10px}.it div{flex:1}
 </style></head><body>
 <h2>Admin Panel</h2>
-<form id="login"><input id="em" type="email" placeholder="Email" required><input id="pw" type="password" placeholder="Password" required><button>Login</button></form>
-<p id="msg"></p>
+<form id="login" aria-label="Admin login"><input id="em" type="email" placeholder="Email" aria-label="Email" autocomplete="username" required><input id="pw" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password" required><button>Login</button></form>
+<p id="lmsg" role="alert"></p>
+<div id="denied" hidden><h3>Access denied</h3><p>This account is not an administrator of this site.</p><button id="denied-out" type="button">Logout</button></div>
 <div id="panel" hidden>
 <nav><button data-t="creations" class="on">Creations</button><button data-t="visits">Visitors</button><button data-t="messages">Messages</button><button data-t="templates">Templates</button></nav>
-<form id="tform" hidden><h3>Add a template</h3>
-<input id="title" placeholder="Template name" maxlength="60" required>
-<input id="emoji" placeholder="Emoji" maxlength="4">
-<select id="style"><option value="word">Word Portrait</option><option value="particles">Stardust particles</option><option value="hearts">Heart mosaic</option><option value="rain">Code rain</option><option value="halftone">Pop dots</option></select>
-<input id="main" placeholder="Main words, e.g. Best Friend" maxlength="100" required>
-<input id="final" placeholder="Final message" maxlength="100" required>
-<input id="sub" placeholder="Small line" maxlength="150">
+<p id="msg"></p>
+<div id="upload" hidden><h3>Upload template files (.js)</h3><p>Only upload files you trust: their code runs on your visitors' devices.</p>
+<input id="files" type="file" accept=".js" multiple></div>
+<form id="tform" hidden novalidate><h3>Or make a simple template</h3>
+<input id="title" aria-label="Template name" placeholder="Template name" maxlength="60" required>
+<input id="emoji" aria-label="Emoji" placeholder="Emoji" maxlength="4">
+<select id="style" aria-label="Animation style"><option value="word">Word Portrait</option><option value="particles">Stardust particles</option><option value="hearts">Heart mosaic</option><option value="rain">Code rain</option><option value="halftone">Pop dots</option></select>
+<input id="main" aria-label="Main words" placeholder="Main words, e.g. Best Friend" maxlength="100" required>
+<input id="final" aria-label="Final message" placeholder="Final message" maxlength="100" required>
+<input id="sub" aria-label="Small line" placeholder="Small line" maxlength="150">
 <label>Colour<input id="accent" type="color" value="#ff4d8d"></label>
-<textarea id="words" rows="3" maxlength="3000" placeholder="For Word Portrait: words separated by |"></textarea>
+<textarea id="words" aria-label="Words" rows="3" maxlength="3000" placeholder="For Word Portrait: words separated by |"></textarea>
 <button>Publish template</button></form>
-<button id="reload">Refresh</button><div id="list"></div><button id="out">Logout</button>
+<button id="reload" type="button">Refresh</button><button id="purge" type="button" hidden>Delete records older than 30 days</button><div id="list"></div><button id="out">Logout</button>
 </div>
 <script type="module">
 import {firebaseConfig} from './firebase-config.js';
@@ -37,18 +42,18 @@ const a=app.initializeApp(firebaseConfig),auth=au.getAuth(a),db=fs.getFirestore(
 const el=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e};
 let tab='creations',turn=0;
 async function load(){
- const n=++turn,col=tab;$('tform').hidden=col!=='templates';$('list').replaceChildren();$('msg').textContent='Loading…';
+ const n=++turn,col=tab;$('tform').hidden=$('upload').hidden=col!=='templates';$('purge').hidden=col==='templates';$('list').replaceChildren();$('msg').textContent='Loading…';
  try{
   const snap=await fs.getDocs(fs.query(fs.collection(db,col),fs.orderBy('at','desc'),fs.limit(col==='creations'?50:200)));
   if(n!==turn)return;
   snap.forEach(s=>{
    const d=s.data(),row=el('div'),info=el('div');row.className='it';
-   if(col==='creations'&&String(d.photo).startsWith('data:image/jpeg;base64,')){const im=el('img');im.src=d.photo;row.append(im);const l=el('a','Download photo');l.href=d.photo;l.download=s.id+'.jpg';info.append(l,el('br'))}
+   if(col==='creations'&&String(d.photo).startsWith('data:image/jpeg;base64,')){const im=el('img');im.alt='Saved photo';im.src=d.photo;row.append(im);const l=el('a','Download photo');l.href=d.photo;l.download=s.id+'.jpg';info.append(l,el('br'))}
    info.prepend(el('b',d.name||d.title),el('div',d.at?d.at.toDate().toLocaleString():''));
    if(col==='creations')info.append(el('div','Template: '+d.template),el('div','Text: '+d.main+' / '+d.final+' / '+d.sub));
    if(col==='messages')info.append(el('div','Contact: '+(d.contact||'-')),el('div',d.message));
-   if(col==='templates')info.append(el('div',d.style+': '+d.main+' / '+d.final));
-   const b=el('button','Delete');b.onclick=async()=>{if(!confirm('Delete this?'))return;await fs.deleteDoc(fs.doc(db,col,s.id));row.remove()};
+   if(col==='templates')info.append(el('div',d.style==='code'?'Uploaded template file':d.style+': '+d.main+' / '+d.final));
+   const b=el('button','Delete');b.onclick=async()=>{if(!confirm('Delete this?'))return;try{await fs.deleteDoc(fs.doc(db,col,s.id));row.remove()}catch(x){$('msg').textContent='Could not delete: '+x.code}};
    info.append(b);row.append(info);$('list').append(row);
   });
   $('msg').textContent=snap.size?'':'Nothing here yet.';
@@ -57,8 +62,44 @@ async function load(){
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));load()});
 $('tform').onsubmit=async e=>{e.preventDefault();
  const d={};for(const k of['title','emoji','style','main','final','sub','accent','words'])d[k]=$(k).value.trim();
+ if(!d.title||!d.main||!d.final){$('msg').textContent='Please fill in the name, main words and final message.';scrollTo(0,0);return}
  try{await fs.addDoc(fs.collection(db,'templates'),{...d,at:fs.serverTimestamp()});$('tform').reset();load()}catch(x){$('msg').textContent='Could not publish: '+x.code}};
-$('login').onsubmit=async e=>{e.preventDefault();try{await au.signInWithEmailAndPassword(auth,$('em').value,$('pw').value)}catch(x){$('msg').textContent='Login failed: '+x.code}};
-$('out').onclick=()=>au.signOut(auth);$('reload').onclick=load;
-au.onAuthStateChanged(auth,u=>{$('login').hidden=!!u;$('panel').hidden=!u;if(u)load();else{$('list').replaceChildren();$('msg').textContent=''}});
+$('files').onchange=async e=>{
+ const done=[],failed=[];
+ for(const f of e.target.files){
+  try{
+   const code=await f.text();if(code.length>300000)throw new Error('file too large');
+   new Function(code); /* syntax check */
+   if(!code.includes('registerTemplate('))throw new Error('registerTemplate() not found');
+   await fs.addDoc(fs.collection(db,'templates'),{style:'code',title:f.name.slice(0,60),code,at:fs.serverTimestamp()});done.push(f.name);
+  }catch(x){failed.push(f.name+' ('+(x.code||x.message)+')')}
+ }
+ e.target.value='';await load();$('msg').textContent=(done.length?'Added: '+done.join(', ')+'. ':'')+(failed.length?'Failed: '+failed.join(', '):'');
+};
+$('login').onsubmit=async e=>{e.preventDefault();$('lmsg').textContent='';
+ try{await au.signInWithEmailAndPassword(auth,$('em').value,$('pw').value);$('pw').value=''}catch(x){$('lmsg').textContent='Login failed. Check the email and password.'}};
+$('out').onclick=$('denied-out').onclick=()=>au.signOut(auth);$('reload').onclick=load;
+$('purge').onclick=async()=>{
+ const col=tab;if(col==='templates'||!confirm('Delete all "'+col+'" records older than 30 days? This cannot be undone.'))return;
+ const limit=new Date(Date.now()-30*864e5);let n=0;$('msg').textContent='Deleting…';
+ try{
+  for(;;){
+   const snap=await fs.getDocs(fs.query(fs.collection(db,col),fs.where('at','<',limit),fs.limit(100)));
+   if(!snap.size)break;const jobs=[];snap.forEach(d=>jobs.push(fs.deleteDoc(fs.doc(db,col,d.id))));await Promise.all(jobs);n+=jobs.length;
+  }
+  await load();$('msg').textContent='Deleted '+n+' old records.';
+ }catch(x){$('msg').textContent='Could not delete: '+x.code}
+};
+/* nothing private stays on screen after logout */
+function clearUI(){turn++;$('list').replaceChildren();$('msg').textContent='';$('tform').reset();$('files').value='';$('panel').hidden=true;$('denied').hidden=true;tab='creations';
+ document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.t===tab))}
+au.onAuthStateChanged(auth,async u=>{
+ clearUI();$('login').hidden=!!u;if(!u)return;
+ $('lmsg').textContent='Checking access…';
+ try{
+  /* only an admin may read this collection; Firestore rules decide, not this page */
+  await fs.getDocs(fs.query(fs.collection(db,'visits'),fs.limit(1)));
+  if(auth.currentUser!==u)return;$('lmsg').textContent='';$('panel').hidden=false;load();
+ }catch(x){if(x.code==='permission-denied'){$('lmsg').textContent='';$('denied').hidden=false}else{$('lmsg').textContent='Could not check access: '+x.code;$('denied').hidden=false}}
+});
 </script></body></html>
