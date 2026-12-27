@@ -3,7 +3,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>WordPortrait — turn your photo into an animated video</title>
 <meta name="description" content="Pick a template, crop your photo and get an animated portrait video, rendered in your browser.">
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&family=Cormorant+Garamond:ital,wght@1,700&family=JetBrains+Mono:wght@400;700&family=Noto+Serif:wght@700&family=Noto+Serif+Bengali:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&family=Cormorant+Garamond:ital,wght@1,700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&family=Noto+Serif:wght@700&family=Noto+Serif+Bengali:wght@700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:radial-gradient(1000px 600px at 50% -10%,#3a1440,#07040a 70%) fixed #07040a;color:#f5f0f8;font:15px/1.5 Poppins,'Noto Serif Bengali',system-ui,sans-serif;min-height:100vh}
@@ -60,7 +60,10 @@ footer{text-align:center;color:#a99db6;font-size:13px}footer button{background:n
 <label>Main words<input id="f-main" maxlength="100"></label>
 <label>Final message<input id="f-final" maxlength="100"></label>
 <label>Small line<input id="f-sub" maxlength="150"></label>
-<label class="ck"><input id="music" type="checkbox" checked><span>Add soft background music</span></label>
+<label class="ck"><input id="music" type="checkbox" checked><span>Add background music</span></label>
+<p class="m" id="song-hint"></p>
+<label>Your own song (optional, stays on your device)<input id="song" type="file" accept="audio/*"></label>
+<label>Start song at (seconds)<input id="song-at" type="number" min="0" step="0.5" value="0"></label>
 <div class="row"><button type="button" id="create">Create my video</button></div>
 </div>
 <div class="row"><button class="g back" type="button">← Templates</button></div>
@@ -104,17 +107,37 @@ footer{text-align:center;color:#a99db6;font-size:13px}footer button{background:n
 <script src="engine.js"></script>
 <script src="templates.js"></script>
 <script src="reference-templates.js"></script>
+<script src="recreations.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),all=s=>document.querySelectorAll(s);
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let visitor='',tpl=null,lastSaved='',url='',videoFile=null,busy=false,cancelled=false,pending=null;
 const message=(text,retry=false)=>{$('msg').textContent=text;$('retry').hidden=!retry};
-function show(id){
- all('main>section').forEach(s=>s.hidden=s.id!==id);message('');stopPreview();scrollTo(0,0);
+const LEVEL={'s-tpl':0,'s-photo':1,'s-make':2,'s-done':2};
+let view='s-tpl',galleryScroll=0;
+function render(id){
+ if(view==='s-tpl')galleryScroll=scrollY;view=id;
+ all('main>section').forEach(s=>s.hidden=s.id!==id);message('');stopPreview();
  if(id!=='s-done')$('video').pause();if(id==='s-tpl')pump();
+ scrollTo(0,id==='s-tpl'?galleryScroll:0);
  const h=$(id).querySelector('[tabindex="-1"]');if(h)h.focus({preventScroll:true});
 }
+/* each step is a browser history entry, so the phone's back button goes one step back inside the site */
+function show(id){
+ const now=(history.state&&history.state.level)||0,next=LEVEL[id];
+ render(id);
+ if(next>now)for(let l=now+1;l<=next;l++)history.pushState({level:l},'');
+ else if(next<now)history.go(next-now);
+}
+history.scrollRestoration='manual';history.replaceState({level:0},'');
+addEventListener('popstate',e=>{
+ const level=(e.state&&e.state.level)||0;
+ all('dialog[open]').forEach(d=>d.close());
+ if(level===LEVEL[view])return;
+ if(busy)cancelled=true; /* back during video creation cancels it */
+ render(level===0||!tpl?'s-tpl':level===2&&url&&!busy?'s-done':'s-photo');
+});
 
 /* database */
 let db=null,fs=null;
@@ -139,7 +162,7 @@ function card(tp){
  const b=document.createElement('button');b.type='button';b.className='tp';b.dataset.id=tp.id||'';b.dataset.cat=category({id:tp.id||'',title:tp.title});
  b.setAttribute('aria-label','Use template '+tp.title);
  const c=document.createElement('canvas');c.width=270;c.height=360;const n=document.createElement('b');n.textContent=(tp.emoji||'')+' '+tp.title;
- b.append(c,n);b.hidden=filter!=='all'&&filter!==b.dataset.cat;b.onclick=()=>pick(tp);
+ b.append(c,n);b.style.order=tp.collection==='ref'?1:3;b.hidden=filter!=='all'&&filter!==b.dataset.cat;b.onclick=()=>pick(tp);
  const old=tp.id&&[...$('grid').children].find(x=>x.dataset.id===tp.id);old?old.replaceWith(b):$('grid').append(b);
  queue.push([tp,c]);
 }
@@ -148,6 +171,7 @@ for(const [key,name] of[['all','All'],...Object.entries(CATS)]){
  b.onclick=()=>{filter=key;[...$('filters').children].forEach(x=>x.setAttribute('aria-pressed',x===b));[...$('grid').children].forEach(x=>x.hidden=key!=='all'&&x.dataset.cat!==key)};
  $('filters').append(b);
 }
+for(const [order,text] of[[0,'Reference recreations'],[2,'Original templates']]){const h=document.createElement('h2');h.textContent=text;h.style.cssText='grid-column:1/-1;order:'+order;$('grid').append(h)}
 document.fonts.ready.then(()=>{BUILTIN.forEach(card);pump()});
 ready.then(async()=>{
  const snap=await fs.getDocs(fs.query(fs.collection(db,'templates'),fs.orderBy('at','desc'),fs.limit(60)));
@@ -167,7 +191,7 @@ function needConsent(then){if(visitor)return false;pending=then;$('d-consent').s
 function pick(tp){choose(tp);startPreview()}
 $('photo').onclick=e=>{if(needConsent(()=>$('photo').click()))e.preventDefault()};
 function choose(tp){
- tpl=tp;$('tname').textContent=tp.title;for(const k of['main','final','sub'])$('f-'+k).value=tp[k]||'';
+ tpl=tp;$('tname').textContent=tp.title;$('song-hint').textContent=tp.song?'Suggested music: '+tp.song:'';for(const k of['main','final','sub'])$('f-'+k).value=tp[k]||'';
  const need=tp.photo!==false;$('photo-l').hidden=$('cropper').hidden=!need;$('editor').hidden=need&&!source;show('s-photo');if(need&&source)paint();
 }
 $('cform').onsubmit=e=>{e.preventDefault();const n=$('uname').value.trim().slice(0,40);if(!n||!$('agree').checked){$('uname').focus();return}
@@ -290,7 +314,7 @@ let preview=null;
 function settings(){return{...tpl,main:$('f-main').value.trim()||tpl.main,final:$('f-final').value.trim(),sub:$('f-sub').value.trim()}}
 async function loadFonts(text){
  const sample=text+' অআকখ';
- await Promise.all(["700 20px 'Noto Serif'","700 20px 'Noto Serif Bengali'","italic 700 40px 'Cormorant Garamond'"].map(f=>document.fonts.load(f,sample).catch(()=>{})));
+ await Promise.all(["700 20px 'Playfair Display'","700 20px 'Noto Serif'","700 20px 'Noto Serif Bengali'","italic 700 40px 'Cormorant Garamond'"].map(f=>document.fonts.load(f,sample).catch(()=>{})));
 }
 function stopPreview(){
  if(!preview)return;cancelAnimationFrame(preview.frame);preview.draw.dispose();if(preview.pic)preview.pic.width=preview.pic.height=0;preview=null;
@@ -334,6 +358,14 @@ async function makePiano(len){
  return o.startRendering();
 }
 
+/* the visitor's own audio file, trimmed to the video length; it never leaves the browser */
+async function ownSong(file,len,from){
+ const sr=44100,o=new OfflineAudioContext(2,Math.ceil(sr*len),sr);let data;
+ try{data=await o.decodeAudioData(await file.arrayBuffer())}catch(e){throw new Error('song')}
+ const src=o.createBufferSource(),gain=o.createGain();src.buffer=data;src.connect(gain);gain.connect(o.destination);
+ gain.gain.setValueAtTime(0,0);gain.gain.linearRampToValueAtTime(1,.3);gain.gain.setValueAtTime(1,Math.max(.3,len-1.2));gain.gain.linearRampToValueAtTime(0,len);
+ src.start(0,Math.min(Math.max(0,from||0),Math.max(0,data.duration-1)));return o.startRendering();
+}
 const stopIfCancelled=()=>{if(cancelled)throw new Error('cancelled')};
 /* draws every frame at its exact time, so a slow device takes longer but the video does not stutter */
 async function encodeVideo(cv,draw,len,music,onProgress){
@@ -423,7 +455,7 @@ async function create(){
   const data={name:visitor,template:String(tp.title).slice(0,60),main:tp.main.slice(0,100),final:tp.final,sub:tp.sub,photo:jpeg(shot)},key=JSON.stringify(data);
   if(key!==lastSaved)add('creations',data).then(()=>lastSaved=key).catch(e=>console.warn(e.message));
   if(shot!==pic)shot.width=shot.height=0;
-  const music=$('music').checked?await makePiano(len):null;stopIfCancelled();
+  const song=$('song').files[0];const music=!$('music').checked?null:song?await ownSong(song,len,+$('song-at').value):await makePiano(len);stopIfCancelled();
   const step=v=>{$('bar').value=v;$('pct').textContent=Math.round(v*100)+'%'};
   let blob=null;try{blob=await encodeVideo(cv,draw,len,music,step)}catch(e){if(cancelled)throw e;console.warn(e)}
   if(!blob)blob=await recordLive(cv,draw,len,music,actx,step);
@@ -435,7 +467,7 @@ async function create(){
   if(!reduceMotion)v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})});
  }catch(e){
   console.warn(e);show('s-photo');
-  if(e.message!=='cancelled')message(e.message==='hidden'?'Recording stopped because the screen was hidden.':e.message==='unsupported'?'Video creation is not supported in this browser. Please try the latest Chrome.':'The video could not be created.',true);
+  if(e.message!=='cancelled')message(e.message==='hidden'?'Recording stopped because the screen was hidden.':e.message==='song'?'That audio file could not be read. Please choose an MP3 or M4A file.':e.message==='unsupported'?'Video creation is not supported in this browser. Please try the latest Chrome.':'The video could not be created.',true);
  }finally{
   busy=false;releaseScreenWakeLock();if(draw)draw.dispose();if(pic)pic.width=pic.height=0;if(actx&&actx.state!=='closed')actx.close().catch(()=>{});
  }
