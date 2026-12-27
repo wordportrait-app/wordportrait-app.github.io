@@ -78,6 +78,9 @@ add('sorry','Sorry In Every Language','🥺',24.2,true,"I'm sorry",'please forgi
  const drawGrid=(z,a)=>fade(g,a,()=>{g.save();g.beginPath();g.rect(0,0,W,780);g.clip();g.translate(360,360);g.scale(z,z);g.translate(-360,-360);for(const [s,x,y,size,c] of rows)label(g,s,x,y,size,c,SERIF.replace("'Cormorant Garamond',","'Noto Serif',"),'700',560);g.restore()});
  /* camera: hold on each spot, then glide: ear, eye, eye, lips, cheek, wrist */
  const keys=[[0,.5,.5,1],[6.2,.5,.5,1.1],[7.2,.3,.54,3.3],[8.8,.31,.52,3.7],[9.6,.41,.39,3.7],[10.6,.42,.39,3.8],[11.2,.6,.4,3.4],[12,.52,.63,3.7],[13,.53,.63,3.9],[13.7,.66,.52,3.5],[14.7,.66,.51,3.7],[15.5,.27,.82,3.3],[16.7,.27,.8,3.5],[17.6,.5,.5,1],[24.2,.5,.5,1]];
+ /* if a face was found, move each camera stop onto the real feature */
+ if(img.face){const fk=Math.max(1080/img.width,1170/img.height),to=([u,v])=>[((1080-img.width*fk)/2+u*img.width*fk)/1080,((1170-img.height*fk)*.42+v*img.height*fk)/1170];
+  const f=img.face;[[2,f.ear],[4,f.eyeL],[6,f.eyeR],[7,f.lips],[9,f.cheek]].forEach(([i,p])=>{const [u,v]=to(p);for(const k of[keys[i],keys[i+1]]){if(!k)continue;k[1]=u;k[2]=v}});}
  const spots=[[6.2,'HINDI','माफ़ कर दो'],[9.2,'JAPANESE','ごめんね'],[10.9,'FRENCH','Je suis désolé'],[11.6,'SPANISH','Lo siento'],[13.4,'BENGALI','আমি দুঃখিত'],[15.1,'ENGLISH','Sorry yaar']];
  const lens=mk(1080,1170),lx=lens.getContext('2d');
  function cursor(t,u,v,z){

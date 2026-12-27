@@ -31,6 +31,10 @@ nav{display:flex;gap:6px}nav button{background:#241a2e}nav button.on{background:
 <label>Colour<input id="accent" type="color" value="#ff4d8d"></label>
 <textarea id="words" aria-label="Words" rows="3" maxlength="3000" placeholder="For Word Portrait: words separated by |"></textarea>
 <button id="save">Publish template</button> <button type="reset">Clear / cancel edit</button></form>
+<form id="sform" hidden><h3>Default song</h3>
+<input id="s-id" aria-label="Template ID" placeholder="Template ID, or all" value="all" maxlength="60" required>
+<input id="s-path" aria-label="Song file" placeholder="songs/filename.mp3 (empty = remove)" maxlength="120">
+<button>Save song</button></form>
 <button id="reload" type="button">Refresh</button><button id="purge" type="button" hidden>Delete records older than 30 days</button><div id="list"></div><button id="out">Logout</button>
 </div>
 <script type="module">
@@ -44,7 +48,7 @@ let tab='creations',turn=0,editing=null;
 const FIELDS=['title','emoji','style','main','final','sub','accent','words'];
 $('tform').onreset=()=>{editing=null;$('save').textContent='Publish template'};
 async function load(){
- const n=++turn,col=tab;$('tform').hidden=$('upload').hidden=col!=='templates';$('purge').hidden=col==='templates';$('list').replaceChildren();$('msg').textContent='Loading…';
+ const n=++turn,col=tab;$('tform').hidden=$('upload').hidden=$('sform').hidden=col!=='templates';$('purge').hidden=col==='templates';$('list').replaceChildren();$('msg').textContent='Loading…';
  try{
   const snap=await fs.getDocs(fs.query(fs.collection(db,col),fs.orderBy('at','desc'),fs.limit(col==='creations'?50:200)));
   if(n!==turn)return;
@@ -72,6 +76,10 @@ $('tform').onsubmit=async e=>{e.preventDefault();
  const d={};for(const k of FIELDS)d[k]=$(k).value.trim();
  if(!d.title||!d.main||!d.final){$('msg').textContent='Please fill in the name, main words and final message.';scrollTo(0,0);return}
  try{if(editing)await fs.updateDoc(fs.doc(db,'templates',editing),d);else await fs.addDoc(fs.collection(db,'templates'),{...d,at:fs.serverTimestamp()});$('tform').reset();load()}catch(x){$('msg').textContent='Could not publish: '+x.code}};
+$('sform').onsubmit=async e=>{e.preventDefault();
+ const id=$('s-id').value.trim(),path=$('s-path').value.trim();
+ if(!/^[\w-]+$/.test(id)||(path&&!/^songs\/[\w.-]+\.(mp3|m4a|wav|ogg)$/i.test(path))){$('msg').textContent='Use a path like songs/love.mp3 (no spaces).';return}
+ try{const ref=fs.doc(db,'songs',id);if(path)await fs.setDoc(ref,{path});else await fs.deleteDoc(ref);$('msg').textContent=path?'Song saved.':'Song removed.'}catch(x){$('msg').textContent='Could not save: '+x.code}};
 $('files').onchange=async e=>{
  const done=[],failed=[];
  for(const f of e.target.files){
