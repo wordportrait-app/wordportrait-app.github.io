@@ -249,93 +249,83 @@ setup({g,img,name,tp}){
 }});
 
 /* 10. Golden word portrait: one big phrase, slow pull-out to the photo, then warm close-ups */
-registerTemplate({id:'gold',title:'Golden Love Words',emoji:'✨',main:'I love you',final:'until the words became you',sub:'something I had to tell you',accent:'#f2b36b',duration:16,photo:true,
-setup({g,img,name,tp}){
- const SW=720,SH=750,SS=3,font=s=>`700 ${s}px 'Playfair Display','Noto Serif','Noto Serif Bengali',serif`;
- const langs='I love you|ভালোবাসি|Te amo|Je t’aime|Ich liebe dich|Ti amo|Eu te amo|Я тебя люблю|愛してる|사랑해|我爱你|أحبك|دوستت دارم|Seni seviyorum|Kocham cię|Σ’ αγαπώ|Aku cinta kamu|Anh yêu em|Nakupenda|Mahal kita|Szeretlek|Volim te|Miluji tě|Aš tave myliu|Ik hou van jou|Jag älskar dig|माझं प्रेम आहे|मैं तुमसे प्यार करता हूँ'.split('|');
- const names=['Spanish','French','German','Italian','Persian','Korean','Bengali','Hindi','Arabic','Greek','Polish','Swahili'];
- const tones=['#fff4dc','#ffd79a','#f3a873','#e7b77d','#fbe6c2'];
- /* photo fills the whole stage, as in a close portrait */
- const base=mk(SW*2,SH*2),bx=base.getContext('2d'),k=Math.max(base.width/img.width,base.height/img.height);
- bx.drawImage(img,(base.width-img.width*k)/2,(base.height-img.height*k)*.3,img.width*k,img.height*k);
- const sepia=mk(SW*2,SH*2),warm=mk(SW*2,SH*2);
- {const d=bx.getImageData(0,0,base.width,base.height),px=d.data,s=sepia.getContext('2d'),w=warm.getContext('2d'),o=s.createImageData(base.width,base.height),q=w.createImageData(base.width,base.height);
-  const hist=new Array(256).fill(0);for(let i=0;i<px.length;i+=4)hist[(px[i]*.3+px[i+1]*.59+px[i+2]*.11)|0]++;
-  let lo=0,hi=255,n=0;const cut=px.length/4*.01;while(lo<255&&(n+=hist[lo])<cut)lo++;n=0;while(hi>0&&(n+=hist[hi])<cut)hi--;
-  const stops=[[12,6,3],[92,56,36],[196,146,104],[255,238,212]];
-  for(let i=0;i<px.length;i+=4){const l=clamp((px[i]*.3+px[i+1]*.59+px[i+2]*.11-lo)/Math.max(1,hi-lo)),v=(l*.4+l*l*(3-2*l)*.6)*2.999,j=v|0,f=v-j,a=stops[j],b=stops[j+1];
-   o.data[i]=a[0]+(b[0]-a[0])*f;o.data[i+1]=a[1]+(b[1]-a[1])*f;o.data[i+2]=a[2]+(b[2]-a[2])*f;o.data[i+3]=255;
-   q.data[i]=Math.min(255,px[i]*1.18+8);q.data[i+1]=px[i+1]*1.02;q.data[i+2]=px[i+2]*.86;q.data[i+3]=255}
-  s.putImageData(o,0,0);w.putImageData(q,0,0)}
- /* rows of words with the main phrase exactly in the middle */
- const RH=6,FS=6.3,words=[],r=rng(31),m=mk(1,1).getContext('2d');m.font=font(FS);
- const mw=textWidth(m,tp.main),mid=Math.round(SH/2/RH);
- for(let row=0;row*RH<SH+RH;row++){const y=row*RH+SH/2-mid*RH;let x=-r()*30;
-  const fill=end=>{while(x<end){const s=r()<.12?tp.main:langs[r()*langs.length|0],w=textWidth(m,s);if(end<SW&&x+w>end)break;words.push({s,x,y,w,c:tones[r()*tones.length|0]});x+=w+1.4}};
-  if(row===mid){fill(SW/2-mw/2-1.4);words.push({s:tp.main,x:SW/2-mw/2,y,w:mw,c:'#fff8ea'});x=SW/2+mw/2+1.4}
-  fill(SW+10)}
- const paint=(c,col)=>{c.font=font(FS);c.textBaseline='middle';for(const w of words){c.fillStyle=col?w.c:'#fff';c.fillText(w.s,w.x,w.y)}};
- const mask=mk(SW*SS,SH*SS),tinted=mk(SW*SS,SH*SS);for(const[c,col]of[[mask,0],[tinted,1]]){const x=c.getContext('2d');x.scale(SS,SS);paint(x,col)}
- const tmp=mk(SW*1.5,SH*1.5),tx=tmp.getContext('2d'),small=mk(180,188),sx=small.getContext('2d');
- const view=(c,v,q)=>c.setTransform(v.z*q,0,0,v.z*q,(SW/2-v.cx*v.z)*q,(SH/2-v.cy*v.z)*q);
- function layer(v,src){
-  tx.setTransform(1,0,0,1,0,0);tx.globalCompositeOperation='source-over';tx.clearRect(0,0,tmp.width,tmp.height);view(tx,v,1.5);
-  if(v.z<=2)tx.drawImage(src?mask:tinted,0,0,SW,SH);
-  else{const x0=v.cx-SW/2/v.z,x1=v.cx+SW/2/v.z,y0=v.cy-SH/2/v.z-RH,y1=v.cy+SH/2/v.z+RH;tx.font=font(FS);tx.textBaseline='middle';tx.fillStyle='#fff';
-   for(const w of words){if(w.y<y0||w.y>y1||w.x>x1||w.x+w.w<x0)continue;if(!src)tx.fillStyle=w.c;tx.fillText(w.s,w.x,w.y)}}
-  if(src){tx.globalCompositeOperation='source-in';tx.drawImage(src,0,0,SW,SH)}
+registerTemplate({id:'gold',title:'Golden Love Words',emoji:'✨',main:'I love you',final:'until the words became you',sub:'something I had to tell you',accent:'#f2b36b',duration:27,photo:true,
+setup({g,img}){
+ const TOP=150,BH=430,CW=5,CH=7,COLS=144,ROWS=Math.ceil(BH/CH),S=2,RAMP=" .:-=+*cs#%@W";
+ /* eye band from the cropped photo */
+ const small=mk(COLS,ROWS),sx=small.getContext('2d'),bh=img.width*BH/720,by=clamp(img.height*.4-bh/2,0,Math.max(0,img.height-bh));
+ sx.drawImage(img,0,by,img.width,Math.min(bh,img.height),0,0,COLS,ROWS);
+ const px=sx.getImageData(0,0,COLS,ROWS).data;
+ /* draw every character once, then only move this picture: fast on phones */
+ const art=mk(720*S,BH*S),a=art.getContext('2d');a.scale(S,S);a.font="800 8.6px "+MONO;a.textAlign='center';a.textBaseline='middle';
+ for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+  const i=(y*COLS+x)*4,r=px[i],gr=px[i+1],b=px[i+2],l=(r*.3+gr*.59+b*.11)/255;
+  const col=(k,add)=>`rgb(${Math.min(255,r*k*1.05+add)|0},${Math.min(255,gr*k+add)|0},${Math.min(255,b*k*.92+add)|0})`;
+  a.fillStyle=col(.82,0);a.fillRect(x*CW,y*CH,CW+.3,CH+.3);
+  a.fillStyle=col(1.45,34);a.fillText(RAMP[Math.min(RAMP.length-1,1+l*(RAMP.length-1)|0)],x*CW+CW/2,y*CH+CH/2);
  }
- /* close-up stops: eye, other eye, lips, ear */
- const stops=[[.43,.36,4.2],[.59,.35,4.2],[.50,.54,3.6],[.31,.47,4.4]].map(p=>({cx:p[0]*SW,cy:p[1]*SH,z:p[2]}));
- const center={cx:SW/2,cy:SH/2},T0=8.2,STEP=1.95;
- const mix=(a,b,f)=>({z:a.z*Math.pow(b.z/a.z,f),cx:lerp(a.cx,b.cx,f),cy:lerp(a.cy,b.cy,f)});
- function camera(t){
-  if(t<.8)return{...center,z:10-t*.4};
-  if(t<6.4)return{...center,z:Math.exp(Math.log(9.68)*(1-ease((t-.8)/5.6)))};
-  if(t<T0)return{...center,z:1+.05*(t-6.4)/(T0-6.4)};
-  const i=Math.min(3,(t-T0)/STEP|0),f=ease((t-T0-i*STEP)/.6),from=i?stops[i-1]:{...center,z:1.05},v=mix(from,stops[i],f);
-  v.z*=1+.06*clamp((t-T0-i*STEP)/STEP);return v;
- }
- const code=[[0,`type('${tp.main}')`],[1.2,'const words = inEveryLanguage()'],[3,'camera.pullOut({ slowly: true })'],[5,'words.turnInto(myPhoto)'],[T0,'touch(eyes, smile).glow()'],[14.4,'send(toYou)']];
- function draw(v,toPhoto,colour,show){
-  g.save();view(g,v,g.canvas.width/W);
-  if(toPhoto>0){g.globalAlpha=(.42+.18*colour)*toPhoto;g.drawImage(sepia,0,0,SW,SH);if(colour){g.globalAlpha=.6*colour;g.drawImage(warm,0,0,SW,SH)}}
-  g.restore();
-  if(toPhoto<1){layer(v,null);g.globalAlpha=(1-toPhoto)*show;g.drawImage(tmp,0,0,SW,SH)}
-  if(toPhoto>0){layer(v,colour>.5?warm:sepia);g.globalAlpha=toPhoto;g.drawImage(tmp,0,0,SW,SH);g.globalCompositeOperation='lighter';g.globalAlpha=(.55-.3*colour)*toPhoto;g.drawImage(tmp,0,0,SW,SH);g.globalCompositeOperation='source-over'}
-  g.globalAlpha=1;
- }
+ const code=`import pygame
+import cv2
+import numpy as np
+
+# ---------------- SETTINGS ----------------
+PHOTO = "her_eyes.jpg"   # your photo
+COLS = 144               # characters per row
+FONT_SIZE = 8
+BG = (5, 5, 26)          # dark navy background
+RAMP = " .:-=+*cs#%@W"   # dark -> bright
+
+def load_cells(path):
+    img = cv2.imread(path)
+    h, w = img.shape[:2]
+    rows = int(COLS * h / w * 0.7)
+    small = cv2.resize(img, (COLS, rows))
+    gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
+    return small, gray / 255.0
+
+def draw(screen, font, small, gray):
+    screen.fill(BG)
+    for r, line in enumerate(gray):
+        for c, v in enumerate(line):
+            ch = RAMP[int(v * (len(RAMP) - 1))]
+            b, g, red = small[r, c]
+            glyph = font.render(ch, True, (red, g, b))
+            screen.blit(glyph, (c * 5, r * 7))
+
+def main():
+    pygame.init()
+    screen = pygame.display.set_mode((720, 430))
+    font = pygame.font.SysFont("consolas", FONT_SIZE)
+    small, gray = load_cells(PHOTO)
+    clock = pygame.time.Clock()
+    while True:
+        draw(screen, font, small, gray)
+        pygame.display.flip()
+        clock.tick(30)
+
+if __name__ == "__main__":
+    main()`.split('\n');
+ const total=code.reduce((n,s)=>n+s.length+1,0),rect=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+ const write=(s,x,y,c,size=14)=>{g.fillStyle=c;g.font=size+'px '+MONO;g.textAlign='left';g.textBaseline='middle';g.fillText(s,x,y)};
+ const dots=y=>['#ff5f57','#febc2e','#28c840'].forEach((c,i)=>{g.fillStyle=c;g.beginPath();g.arc(20+i*20,y,6,0,7);g.fill()});
  return t=>{
-  const v=camera(t),toPhoto=prog(t,3.4,6.2),close=prog(t,T0,T0+.5);
-  g.fillStyle='#0d0703';g.fillRect(0,0,W,H);
-  g.save();g.beginPath();g.rect(0,0,SW,SH);g.clip();
-  draw(v,toPhoto,close,.07+.93*prog(t,.7,2.6));
-  /* motion blur while the camera travels */
-  const before=camera(Math.max(0,t-.07));
-  if(t>T0&&Math.hypot(before.cx-v.cx,before.cy-v.cy)*v.z>18){g.globalAlpha=1;for(let i=1;i<=3;i++){const q=camera(t-.03*i);g.save();g.globalAlpha=.22;view(g,q,g.canvas.width/W);g.drawImage(warm,0,0,SW,SH);g.restore()}}
-  /* soft glow */
-  sx.setTransform(1,0,0,1,0,0);sx.clearRect(0,0,180,188);sx.drawImage(g.canvas,0,0,g.canvas.width,SH*g.canvas.width/W,0,0,180,188);
-  g.globalCompositeOperation='lighter';g.globalAlpha=.28;g.drawImage(small,0,0,SW,SH);g.globalCompositeOperation='source-over';g.globalAlpha=1;
-  if(t<2){const a=1-prog(t,.8,2),z=v.z/10;g.save();g.globalAlpha=a;g.translate(SW/2,SH/2);g.scale(z,z);g.shadowColor='#ffb066';g.shadowBlur=40;label(g,tp.main,0,0,92,'#fff6e4',"'Playfair Display','Noto Serif Bengali',serif",'700',640);g.restore()}
-  if(t>T0){
-   const i=Math.min(3,(t-T0)/STEP|0),u=t-T0-i*STEP,x=SW/2+Math.sin(t*2.3)*22,y=SH/2+Math.cos(t*1.7)*16;
-   g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(x,y,17,0,TAU);g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(x-4,y-4,2.5,0,TAU);g.fill();
-   const a=prog(u,.6,.9)*(1-prog(u,STEP-.25,STEP));if(a){g.globalAlpha=a;g.fillStyle='#1a0e07d9';g.strokeStyle='#f2b36b66';g.beginPath();g.roundRect(x-70,y-78,140,38,19);g.fill();g.stroke();label(g,names[(i*3+1)%names.length],x,y-59,22,'#fff1da',SERIF,'italic 700',124);g.globalAlpha=1}
-  }
-  const vg=g.createRadialGradient(SW/2,SH*.45,240,SW/2,SH*.45,560);vg.addColorStop(0,'#0d070300');vg.addColorStop(1,'#0d0703dd');g.fillStyle=vg;g.fillRect(0,0,SW,SH);
-  const fade=g.createLinearGradient(0,SH-110,0,SH);fade.addColorStop(0,'#0d070300');fade.addColorStop(1,'#0d0703');g.fillStyle=fade;g.fillRect(0,SH-110,SW,110);
-  const top=g.createLinearGradient(0,0,0,150);top.addColorStop(0,'#0d0703cc');top.addColorStop(1,'#0d070300');g.fillStyle=top;g.fillRect(0,0,SW,150);
-  g.shadowColor='#000';g.shadowBlur=16;
-  g.globalAlpha=1-prog(t,1.7,2.2);label(g,tp.sub,SW/2,95,52,'#fff3e2',SERIF,'italic 700',640);
-  g.globalAlpha=prog(t,2.4,2.9)*(1-prog(t,5,5.5));label(g,'one feeling, every language',SW/2,52,40,'#fff3e2',SERIF,'italic 700',660);
-  g.globalAlpha=prog(t,6.1,6.6)*(1-prog(t,T0-.4,T0));label(g,tp.final,SW/2,52,42,'#fff3e2',SERIF,'italic 700',660);
-  g.globalAlpha=1;g.shadowBlur=0;g.restore();
-  label(g,`I wrote “${tp.main}” in every language`,W/2,782,27,'#fff',SANS,'600',660);label(g,'and it turned into you',W/2,817,27,'#fff',SANS,'600',660);
-  g.fillStyle='#19100a';g.strokeStyle='#3a281b';g.lineWidth=1.5;g.beginPath();g.roundRect(20,850,680,270,14);g.fill();g.stroke();
-  g.beginPath();g.moveTo(20,890);g.lineTo(700,890);g.stroke();
-  label(g,'for-you.ts',40,871,15,'#8d7461',MONO,'400',200,'left');label(g,Math.round(lerp(1,14442,prog(t,0,5.6))).toLocaleString()+` “${tp.main}”s`,680,871,15,'#8d7461',MONO,'400',360,'right');
-  code.forEach(([at,line],i)=>{if(t<at)return;const y=915+i*32,cur=!code[i+1]||t<code[i+1][0];if(cur){g.fillStyle='#f2b36b22';g.fillRect(22,y-15,676,30)}
-   label(g,String(i+1),46,y,16,'#6d5646',MONO,'400');label(g,typed(line,(t-at)*30)+(cur&&(t*2|0)%2?'|':''),72,y,18,i===0?'#ffcf94':'#f0dcc6',MONO,'400',610,'left')});
-  label(g,name,W/2,1160,22,'#fff',SANS,'600');
+  rect('#05051a',0,0,720,1280);rect('#2b2b2b',0,0,720,34);dots(17);
+  /* slow push in with a little drift */
+  const z=1.02+.16*ease(t/27),dx=Math.sin(t*.45)*5,dy=Math.cos(t*.33)*3;
+  g.save();g.beginPath();g.rect(0,TOP,720,BH);g.clip();
+  g.drawImage(art,360-360*z+dx,TOP+BH/2-BH/2*z+dy,720*z,BH*z);g.restore();
+  rect('#c9a35a',0,TOP+BH,720,2);
+  /* editor */
+  rect('#323233',0,700,720,30);dots(715);write('File  Edit  Selection  View  Go',84,715,'#ccc',12);write('ascii_eyes.py - Visual Studio Code',420,715,'#aaa',12);
+  rect('#252526',0,730,720,32);rect('#1e1e1e',44,730,150,32);rect('#007acc',44,730,150,2);write('ascii_eyes.py  ●',56,747,'#fff',13);
+  rect('#1e1e1e',0,762,720,490);rect('#333333',0,730,44,522);for(let i=0;i<4;i++){g.strokeStyle='#858585';g.lineWidth=2;g.strokeRect(13,748+i*46,18,20)}
+  let left=total*clamp(t/25)|0;const shown=[];
+  for(const s of code){shown.push(typed(s,left));left-=s.length+1;if(left<0)break}
+  const first=Math.max(0,shown.length-22);
+  shown.slice(first).forEach((s,i)=>{const y=780+i*21.5,c=/^\s*#/.test(s)?'#6a9955':/^\s*(import|def|for|while|if|return|from)\b/.test(s)?'#c586c0':/"/.test(s)?'#ce9178':'#9cdcfe';
+   write(String(first+i+1).padStart(3),56,y,'#6e7681',13);write(s,100,y,c,13.5)});
+  const last=shown[shown.length-1];g.font='13.5px '+MONO;
+  if(t*2%2<1)rect('#fff',101+g.measureText(last).width,772+(shown.length-1-first)*21.5,2,16);
+  rect('#007acc',0,1252,720,28);write('⎇ main    ⊗ 0  ⚠ 0',14,1266,'#fff',12);
  };
 }});
