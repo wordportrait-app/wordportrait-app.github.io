@@ -194,7 +194,7 @@ function wordScene(tp,img,name,g,out){
 
 /* returns draw(t) that renders onto a 9:16 canvas; call draw.dispose() when finished with it */
 function makeScene(tp,img,name,out){
- const g=out.getContext('2d'),k=out.width/W,len=clamp(+tp.duration||20,8,30),mine=[],outer=tracked;
+ const g=out.getContext('2d'),k=out.width/W,len=clamp(+tp.duration||20,8,60),mine=[],outer=tracked;
  DUR=len;tracked=mine;
  let inner;
  try{inner=tp.setup?tp.setup({g,img,name,tp}):(tp.style==='word'?wordScene:mosaicScene)(tp,img,name,g,out)}finally{tracked=outer}

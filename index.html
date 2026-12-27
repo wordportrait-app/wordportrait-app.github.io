@@ -103,6 +103,7 @@ footer{text-align:center;color:#a99db6;font-size:13px}footer button{background:n
 
 <script src="engine.js"></script>
 <script src="templates.js"></script>
+<script src="reference-templates.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),all=s=>document.querySelectorAll(s);
@@ -303,7 +304,7 @@ async function startPreview(){
   const tp=settings();await loadFonts(tp.main+tp.final+tp.sub);
   if(want!==tpl||$('s-photo').hidden)return;
   /* before a photo is chosen, a drawn sample face shows the style */
-  const pic=need?(source?cropped():sampleFace()):null,draw=makeScene(tp,pic,visitor||'you',$('pv')),len=clamp(+tp.duration||20,8,30);
+  const pic=need?(source?cropped():sampleFace()):null,draw=makeScene(tp,pic,visitor||'you',$('pv')),len=clamp(+tp.duration||20,8,60);
   stopPreview();preview={draw,pic,frame:0};$('pv').hidden=false;$('preview').textContent='■ Stop preview';
   if(reduceMotion){draw(len*.86);message('Reduced motion is on, so the preview shows one still picture.')}
   else{let t=0,last=performance.now();const loop=now=>{if(!preview)return;if(!document.hidden)t=(t+Math.min(.1,(now-last)/1000))%len;last=now;draw(t);preview.frame=requestAnimationFrame(loop)};preview.frame=requestAnimationFrame(loop)}
@@ -411,7 +412,7 @@ async function create(){
  let draw=null,pic=null;
  stopPreview();
  try{
-  const tp=settings(),cv=$('stage'),len=clamp(+tp.duration||20,8,30);
+  const tp=settings(),cv=$('stage'),len=clamp(+tp.duration||20,8,60);
   const small=(navigator.deviceMemory||8)<4;cv.width=small?720:1080;cv.height=small?1280:1920;
   pic=need?cropped():null;
   show('s-make');$('bar').value=0;$('pct').textContent='0%';
