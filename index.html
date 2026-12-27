@@ -347,6 +347,7 @@ async function startPreview(){
   if(want!==tpl||$('s-photo').hidden)return;
   /* before a photo is chosen, a drawn sample face shows the style */
   const pic=need?(source?await addFace(cropped()):sampleFace()):null;
+  if(need&&!source)message('This is a sample picture. Upload your own photo to see your video.');
   if(want!==tpl||$('s-photo').hidden)return;
   const draw=makeScene(tp,pic,visitor||'you',$('pv')),len=clamp(+tp.duration||20,8,60);
   stopPreview();preview={draw,pic,frame:0};$('pv').hidden=false;$('preview').textContent='■ Stop preview';

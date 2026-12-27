@@ -118,7 +118,7 @@ add('sorry','Sorry In Every Language','🥺',24.2,true,"I'm sorry",'please forgi
   if(t<5)drawGrid(lerp(2.3,.98,prog(t,1.2,3.6)),1-prog(t,3.6,4.8));
   if(t>20.3)drawGrid(lerp(1,2.3,prog(t,21.3,23.6)),prog(t,20.6,21.8));
   if(pa>0){const [u,v,z]=path(keys,t);fade(g,pa,()=>{view(g,bw,u,v,z,0,0,W,780);
-    g.save();g.globalCompositeOperation='lighter';g.globalAlpha*=.85;view(g,bw,u,v,z,0,0,W,780);g.restore();cursor(t,u,v,z)})}
+    g.save();g.globalCompositeOperation='lighter';g.globalAlpha*=.3;view(g,bw,u,v,z,0,0,W,780);g.restore();cursor(t,u,v,z)})}
   hud(t,path(keys,t)[2]);
   fade(g,P(t,1.4,2)*(1-P(t,4.3,4.8)),()=>label(g,'every word, a different language…',360,100,26,'#fff',SERIF,'italic 700'));
   fade(g,P(t,4.9,5.3)*(1-P(t,6.6,7)),()=>label(g,'…and every word says sorry.',360,100,26,'#fff',SERIF,'italic 700'));

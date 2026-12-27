@@ -203,11 +203,37 @@ function makeScene(tp,img,name,out){
  return draw;
 }
 
-/* face-like placeholder used only for template previews */
+/* shaded sample portrait used until the visitor uploads a photo */
 function sampleFace(){
- const c=mk(600,750),x=c.getContext('2d'),E=(a,b,rx,ry,col)=>{x.fillStyle=col;x.beginPath();x.ellipse(a,b,rx,ry,0,0,7);x.fill()};
- x.fillStyle='#3b2340';x.fillRect(0,0,600,750);E(300,330,215,270,'#1c0f12');E(300,760,260,200,'#b8405f');E(300,500,65,110,'#c98f74');E(300,330,150,195,'#e8b394');
- E(300,170,170,80,'#1c0f12');for(const s of[-1,1]){E(300+s*65,305,36,17,'#fff');E(300+s*65,305,15,16,'#2a150f');E(300+s*65,268,48,8,'#3a1d18');E(300+s*95,385,34,22,'#e59a8a')}E(300,375,17,36,'#d49a7d');E(300,450,52,19,'#b8324a');return c;
+ const c=mk(600,750),x=c.getContext('2d'),R=rng(5);
+ const E=(a,b,rx,ry,fill,blur=0,rot=0)=>{x.save();x.filter=blur?`blur(${blur}px)`:'none';x.fillStyle=fill;x.beginPath();x.ellipse(a,b,rx,ry,rot,0,7);x.fill();x.restore()};
+ const G=(a,b,r0,r1,stops)=>{const g=x.createRadialGradient(a,b,r0,a,b,r1);stops.forEach((s,i)=>g.addColorStop(i/(stops.length-1),s));return g};
+ const line=(pts,w,col,blur=0)=>{x.save();x.filter=blur?`blur(${blur}px)`:'none';x.strokeStyle=col;x.lineWidth=w;x.lineCap='round';x.beginPath();x.moveTo(pts[0],pts[1]);x.bezierCurveTo(...pts.slice(2));x.stroke();x.restore()};
+ x.fillStyle=G(380,250,40,620,['#6b4a3a','#2a1a16','#0e0807']);x.fillRect(0,0,600,750);
+ E(300,370,215,300,'#1a0e0b',8);
+ E(300,730,250,170,G(300,640,10,300,['#8c2f3c','#3a1018']),3);
+ x.save();x.filter='blur(3px)';x.fillStyle='#b97f62';x.fillRect(248,480,104,140);x.restore();
+ E(300,505,85,40,'#6d4030aa',16);
+ E(300,345,150,205,G(345,285,20,260,['#f4cdb0','#d9a283','#8c5642']),2);
+ E(195,390,45,110,'#5a2f2566',26);E(350,420,48,36,'#e0807055',18);E(240,425,44,32,'#c2655a44',18);E(315,235,75,45,'#ffe3cc77',24);
+ for(const [ex,s] of[[238,-1],[362,1]]){
+  E(ex,318,50,30,'#5e332966',14);E(ex,325,33,15,'#e9ded6',.8);E(ex+2,325,14,14,G(ex,322,2,15,['#6a3b22','#2a140c','#120805']));E(ex+2,325,6,6,'#050202');E(ex+7,320,3.5,3.5,'#fff');
+  line([ex-36,325,ex-18,305,ex+18,305,ex+36,322],6,'#1c0d09');line([ex-30,334,ex-10,344,ex+14,343,ex+30,332],2,'#4a281dbb');
+  line([ex-44*1,283-(s<0?0:5),ex-15,264,ex+15,264,ex+44,283-(s<0?5:0)],11,'#2a1610',1.5);
+ }
+ line([306,320,312,370,318,400,330,412],9,'#9c634c88',5);line([298,310,296,360,296,390,297,405],10,'#ffe0c866',6);
+ E(300,418,34,13,'#a8685055',6);E(286,421,7,4,'#4a241acc',1);E(314,421,7,4,'#4a241acc',1);
+ x.save();x.filter='blur(.8px)';x.fillStyle='#9e3540';x.beginPath();x.moveTo(250,465);x.bezierCurveTo(272,455,286,444,300,453);x.bezierCurveTo(314,444,328,455,350,465);x.bezierCurveTo(325,468,275,468,250,465);x.fill();
+ x.fillStyle='#bb4b55';x.beginPath();x.moveTo(250,466);x.bezierCurveTo(280,470,320,470,350,466);x.bezierCurveTo(325,498,275,498,250,466);x.fill();x.restore();
+ line([250,465,280,471,320,471,350,465],3,'#4e1720');E(305,482,22,5,'#f0a0a077',3);
+ /* hair: a dark mass with many fine strands */
+ x.save();x.filter='blur(1px)';x.fillStyle='#160b08';x.beginPath();x.moveTo(300,128);x.bezierCurveTo(120,110,105,300,128,430);x.bezierCurveTo(95,560,120,660,170,690);x.bezierCurveTo(160,560,175,470,160,370);x.bezierCurveTo(175,260,250,245,300,160);x.bezierCurveTo(360,250,430,255,442,372);x.bezierCurveTo(425,470,440,560,430,690);x.bezierCurveTo(485,650,505,550,470,430);x.bezierCurveTo(500,290,470,115,300,128);x.fill();x.restore();
+ for(let i=0;i<260;i++){const s=i%2?1:-1,a=R()*55,o=R()*60;line([300+s*a*.2,135+o*.3,300+s*(130+a),170+o,300+s*(125+o),360+a,300+s*(135+a*.8),600+R()*90],1+R()*1.4,['#3a2016aa','#6b4028778','#120806cc'][i%3].slice(0,9))}
+ /* pearl earrings */
+ for(const px of[152,450]){E(px,430,8,8,'#f6efe2');E(px,452,13,16,G(px-4,446,1,18,['#ffffff','#d9cdbb','#8d7d68']))}
+ const d=x.getImageData(0,0,600,750),p=d.data;for(let i=0;i<p.length;i+=4){const n=(R()-.5)*18;p[i]+=n;p[i+1]+=n;p[i+2]+=n}x.putImageData(d,0,0);
+ c.face={eyeL:[238/600,325/750],eyeR:[362/600,325/750],lips:[.5,466/750],cheek:[350/600,420/750],ear:[152/600,420/750],pearl:[152/600,452/750]};
+ return c;
 }
 function thumb(tp,c,face){
  const big=mk(360,640),draw=makeScene(tp,face,'you',big);
