@@ -30,7 +30,7 @@ nav{display:flex;gap:6px}nav button{background:#241a2e}nav button.on{background:
 <input id="sub" aria-label="Small line" placeholder="Small line" maxlength="150">
 <label>Colour<input id="accent" type="color" value="#ff4d8d"></label>
 <textarea id="words" aria-label="Words" rows="3" maxlength="3000" placeholder="For Word Portrait: words separated by |"></textarea>
-<button>Publish template</button></form>
+<button id="save">Publish template</button> <button type="reset">Clear / cancel edit</button></form>
 <button id="reload" type="button">Refresh</button><button id="purge" type="button" hidden>Delete records older than 30 days</button><div id="list"></div><button id="out">Logout</button>
 </div>
 <script type="module">
@@ -40,7 +40,9 @@ const $=id=>document.getElementById(id);
 const [app,au,fs]=await Promise.all(['app','auth','firestore'].map(n=>import(`${base}firebase-${n}.js`)));
 const a=app.initializeApp(firebaseConfig),auth=au.getAuth(a),db=fs.getFirestore(a);
 const el=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e};
-let tab='creations',turn=0;
+let tab='creations',turn=0,editing=null;
+const FIELDS=['title','emoji','style','main','final','sub','accent','words'];
+$('tform').onreset=()=>{editing=null;$('save').textContent='Publish template'};
 async function load(){
  const n=++turn,col=tab;$('tform').hidden=$('upload').hidden=col!=='templates';$('purge').hidden=col==='templates';$('list').replaceChildren();$('msg').textContent='Loading…';
  try{
@@ -53,6 +55,12 @@ async function load(){
    if(col==='creations')info.append(el('div','Template: '+d.template),el('div','Text: '+d.main+' / '+d.final+' / '+d.sub));
    if(col==='messages')info.append(el('div','Contact: '+(d.contact||'-')),el('div',d.message));
    if(col==='templates')info.append(el('div',d.style==='code'?'Uploaded template file':d.style+': '+d.main+' / '+d.final));
+   if(col==='templates'){
+    const live=d.published!==false;info.append(el('div',live?'Status: Published':'Status: Unpublished'));
+    const p=el('button',live?'Unpublish':'Publish');p.onclick=async()=>{p.disabled=true;try{await fs.updateDoc(fs.doc(db,col,s.id),{published:!live});await load()}catch(x){p.disabled=false;$('msg').textContent='Could not update: '+x.code}};
+    info.append(p);
+    if(d.style!=='code'){const ed=el('button','Edit');ed.onclick=()=>{$('tform').reset();editing=s.id;for(const k of FIELDS)if(d[k]!==undefined)$(k).value=d[k];$('save').textContent='Save changes';scrollTo(0,0)};info.append(ed)}
+   }
    const b=el('button','Delete');b.onclick=async()=>{if(!confirm('Delete this?'))return;try{await fs.deleteDoc(fs.doc(db,col,s.id));row.remove()}catch(x){$('msg').textContent='Could not delete: '+x.code}};
    info.append(b);row.append(info);$('list').append(row);
   });
@@ -61,9 +69,9 @@ async function load(){
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));load()});
 $('tform').onsubmit=async e=>{e.preventDefault();
- const d={};for(const k of['title','emoji','style','main','final','sub','accent','words'])d[k]=$(k).value.trim();
+ const d={};for(const k of FIELDS)d[k]=$(k).value.trim();
  if(!d.title||!d.main||!d.final){$('msg').textContent='Please fill in the name, main words and final message.';scrollTo(0,0);return}
- try{await fs.addDoc(fs.collection(db,'templates'),{...d,at:fs.serverTimestamp()});$('tform').reset();load()}catch(x){$('msg').textContent='Could not publish: '+x.code}};
+ try{if(editing)await fs.updateDoc(fs.doc(db,'templates',editing),d);else await fs.addDoc(fs.collection(db,'templates'),{...d,at:fs.serverTimestamp()});$('tform').reset();load()}catch(x){$('msg').textContent='Could not publish: '+x.code}};
 $('files').onchange=async e=>{
  const done=[],failed=[];
  for(const f of e.target.files){
